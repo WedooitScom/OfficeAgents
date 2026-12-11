@@ -1,0 +1,21 @@
+{
+  "name": "office-agents",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bureau 3D : visualise tes agents Claude Code qui travaillent dans les différents services, en temps réel.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node server.js --demo",
+    "test": "node --test",
+    "install-hooks": "node scripts/install-hooks.mjs",
+    "uninstall-hooks": "node scripts/uninstall-hooks.mjs",
+    "install-statusline": "node scripts/install-statusline.mjs",
+    "uninstall-statusline": "node scripts/uninstall-statusline.mjs",
+    "build:mac": "bash macos/build.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
