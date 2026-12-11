@@ -103,8 +103,8 @@
   }
   F.push({ t: 'espresso', x: 18.6, z: 1.5, yaw: 0 });
   xspot('coffee', 18.2, 2.6, Math.PI, 'cant'); xspot('coffee', 19.2, 2.7, Math.PI + .3, 'cant'); xspot('coffee', 17.3, 2.8, Math.PI - .5, 'cant');
-  const POST = { x: -19.0, z: 9.4, yaw: Math.PI / 2 };
-  F.push({ t: 'post', x: -18.4, z: 9.4, yaw: Math.PI / 2 }, { t: 'board', x: -13.4, z: 5.6, yaw: 0 });
+  const POST = { x: -18.8, z: 9.4, yaw: Math.PI / 2 };
+  F.push({ t: 'post', x: -18.0, z: 9.4, yaw: Math.PI / 2 }, { t: 'board', x: -13.4, z: 5.6, yaw: 0 });
   const CLEAN_PTS = [[-6, -2.4], [0, -2.6], [9.5, -3], [16.5, -7], [-15, -3], [-16.5, 6.5], [-6, 7.3], [-1, 7.3], [4.5, 12.4], [9, 11.6], [16, 11], [16.2, 6.6], [-2, 2.4], [9.5, -12], [16.5, -9.6], [-6.5, -11], [1.5, -11], [-17, -12]];
 
   /* ------------------------------------------------------------ état */
@@ -198,6 +198,91 @@
     pts.push(p);
     return pts;
   }
+  /* ------------------------------------------------------------ navigation : grille + A* (contourne murs et meubles) */
+  const NAV = { x0: -30, z0: -15, cs: .2, nx: 0, nz: 0, g: null };
+  const WALLS = [];
+  function buildNav() {
+    const N = NAV, R = .24; N.nx = Math.ceil(51 / N.cs); N.nz = Math.ceil(30 / N.cs);
+    const g = N.g = new Uint8Array(N.nx * N.nz);
+    const cx = (i) => N.x0 + (i + .5) * N.cs, cz = (j) => N.z0 + (j + .5) * N.cs;
+    // dehors : seul le couloir d'entrée est praticable
+    for (let j = 0; j < N.nz; j++) for (let i = 0; i < N.nx; i++) {
+      const x = cx(i), z = cz(j);
+      if (x > 19.8 || z < -13.8 || z > 13.8 || (x < -19.8 && Math.abs(z) > .9)) g[j * N.nx + i] = 1;
+    }
+    // rectangle orienté (centre, demi-tailles locales, cap) gonflé du rayon d'un perso
+    const rect = (x, z, hw, hd, yaw = 0, r = R) => {
+      const c = Math.cos(yaw), s = Math.sin(yaw), ext = Math.hypot(hw, hd) + r;
+      const i0 = Math.max(0, Math.floor((x - ext - N.x0) / N.cs)), i1 = Math.min(N.nx - 1, Math.ceil((x + ext - N.x0) / N.cs));
+      const j0 = Math.max(0, Math.floor((z - ext - N.z0) / N.cs)), j1 = Math.min(N.nz - 1, Math.ceil((z + ext - N.z0) / N.cs));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const dx = cx(i) - x, dz = cz(j) - z, lx = dx * c - dz * s, lz = dx * s + dz * c;
+        if (Math.abs(lx) <= hw + r && Math.abs(lz) <= hd + r) g[j * N.nx + i] = 1;
+      }
+    };
+    const local = (it, lx, lz) => { const c = Math.cos(it.yaw || 0), s = Math.sin(it.yaw || 0); return [it.x + lx * c + lz * s, it.z - lx * s + lz * c]; };
+    for (const w of WALLS) rect((w.x0 + w.x1) / 2, (w.z0 + w.z1) / 2, Math.abs(w.x1 - w.x0) / 2 + .07, Math.abs(w.z1 - w.z0) / 2 + .07, 0, .18);
+    for (const it of F) {
+      switch (it.t) {
+        case 'desk': rect(it.x, it.z, it.w / 2, .4, it.yaw); break;
+        case 'table': rect(it.x, it.z, it.w / 2, it.d / 2); break;
+        case 'round': rect(it.x, it.z, it.r * .85, it.r * .85); break;
+        case 'sofa': rect(it.x, it.z, it.w / 2, .42, it.yaw); break;
+        case 'plant': rect(it.x, it.z, .3 * (it.s || 1), .3 * (it.s || 1)); break;
+        case 'shelf': rect(it.x, it.z, it.w / 2, .18, it.yaw); break;
+        case 'stall': rect(it.x0, (it.z0 + it.z1) / 2, .03, (it.z1 - it.z0) / 2, 0, .15); if (it.x1 > 19.5) rect(it.x1, (it.z0 + it.z1) / 2, .03, (it.z1 - it.z0) / 2, 0, .15); break;
+        case 'sink': rect(it.x, it.z, .25, .28); break;
+        case 'counter': rect((it.x0 + it.x1) / 2, it.z, (it.x1 - it.x0) / 2, .35); break;
+        case 'rack': rect(it.x, it.z, .4, .4); break;
+        case 'water': rect(it.x, it.z, .2, .2); break;
+        case 'espresso': rect(it.x, it.z, .85, .31, it.yaw); break;
+        case 'post': { rect(it.x, it.z, 1.6, .3, it.yaw); const [a, b] = local(it, 0, -1.5); rect(a, b, 1.7, .18, it.yaw); const [c, d] = local(it, -2.1, .1); rect(c, d, .25, .25); break; }
+        case 'board': rect(it.x, it.z, 1.0, .06, it.yaw, .2); break;
+      }
+    }
+  }
+  const navFree = (x, z) => { const N = NAV, i = Math.floor((x - N.x0) / N.cs), j = Math.floor((z - N.z0) / N.cs); return i >= 0 && j >= 0 && i < N.nx && j < N.nz && !N.g[j * N.nx + i]; };
+  function nearestFree(i, j) {
+    const N = NAV; if (i >= 0 && j >= 0 && i < N.nx && j < N.nz && !N.g[j * N.nx + i]) return [i, j];
+    for (let r = 1; r < 14; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+      const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && !N.g[b * N.nx + a]) return [a, b];
+    }
+    return null;
+  }
+  function sight(ax, az, bx, bz) { const d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / .08); for (let k = 1; k < n; k++) if (!navFree(ax + (bx - ax) * k / n, az + (bz - az) * k / n)) return false; return true; }
+  function astar(si, sj, ti, tj) {
+    const N = NAV, W = N.nx, n = W * N.nz, gs = new Float32Array(n).fill(Infinity), from = new Int32Array(n).fill(-1), closed = new Uint8Array(n);
+    const heap = [], push = (k, f) => { heap.push([f, k]); let c = heap.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (heap[p][0] <= heap[c][0]) break; [heap[p], heap[c]] = [heap[c], heap[p]]; c = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = 2 * c + 1, r = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === c) break; [heap[m], heap[c]] = [heap[c], heap[m]]; c = m; } } return top[1]; };
+    const h = (i, j) => { const dx = Math.abs(i - ti), dz = Math.abs(j - tj); return dx + dz + (Math.SQRT2 - 2) * Math.min(dx, dz); };
+    const s = sj * W + si, t = tj * W + ti; gs[s] = 0; push(s, h(si, sj));
+    while (heap.length) {
+      const k = pop(); if (k === t) break; if (closed[k]) continue; closed[k] = 1;
+      const i = k % W, j = (k / W) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue; const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= N.nz) continue;
+        const q = b * W + a; if (N.g[q] || closed[q]) continue;
+        if (di && dj && (N.g[j * W + a] || N.g[b * W + i])) continue; // pas de coupe en diagonale contre un coin
+        const ng = gs[k] + (di && dj ? Math.SQRT2 : 1); if (ng < gs[q]) { gs[q] = ng; from[q] = k; push(q, ng + h(a, b)); }
+      }
+    }
+    if (from[t] < 0 && s !== t) return null;
+    const out = []; for (let k = t; k >= 0 && k !== s; k = from[k]) out.push(k); out.push(s); return out.reverse();
+  }
+  function nav(sx, sz, p) {
+    const N = NAV; if (!N.g) return [p];
+    const s = nearestFree(Math.floor((sx - N.x0) / N.cs), Math.floor((sz - N.z0) / N.cs)), t = nearestFree(Math.floor((p.x - N.x0) / N.cs), Math.floor((p.z - N.z0) / N.cs));
+    if (!s || !t) return [p];
+    const cells = astar(s[0], s[1], t[0], t[1]); if (!cells) return [p];
+    const pts = cells.map((k) => ({ x: N.x0 + (k % N.nx + .5) * N.cs, z: N.z0 + (((k / N.nx) | 0) + .5) * N.cs }));
+    // lissage : on garde seulement les points nécessaires (ligne de vue libre)
+    const out = []; let cur = { x: sx, z: sz }, k = 0;
+    if (!navFree(sx, sz)) { out.push(pts[0]); cur = pts[0]; }
+    while (k < pts.length - 1) { let m = pts.length - 1; while (m > k + 1 && !sight(cur.x, cur.z, pts[m].x, pts[m].z)) m--; out.push(pts[m]); cur = pts[m]; k = m; }
+    if (out.length && Math.hypot(out[out.length - 1].x - p.x, out[out.length - 1].z - p.z) < .15) out.pop();
+    out.push(p); return out;
+  }
   const roomAt = (x, z) => ROOMS.find((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
 
   function desired(e) {
@@ -223,7 +308,7 @@
     const cur = roomAt(e.x, e.z);
     const from = cur ? cur.k : null;
     let p, room;
-    if (k === 'leave') { e.leaving = true; e.path = route(from, null, { x: -29, z: 0 }); e.path.push({ x: -29, z: 0 }); return; }
+    if (k === 'leave') { e.leaving = true; e.path = nav(e.x, e.z, { x: -29, z: 0 }); return; }
     if (k === 'brief') {
       const b = ents.get(e.briefOf).seat, c = Math.cos(b.yaw), sn = Math.sin(b.yaw);
       p = { x: b.x + c * .9, z: b.z - sn * .9, yaw: b.yaw - Math.PI / 2 }; room = b.room;
@@ -231,7 +316,7 @@
     else { e.spot = freeSpot(k, e); p = e.spot; room = p ? p.room : k; }
     if (!p) { p = e.seat || { x: RM.cant.cx, z: RM.cant.cz }; room = roomAt(p.x, p.z)?.k; }
     if (quiet) { e.x = p.x; e.z = p.z; e.yaw = p.yaw || 0; e.path = []; return; }
-    e.path = route(from, room, p);
+    e.path = nav(e.x, e.z, p);
   }
   function ensureEnt(a, quiet) {
     let e = ents.get(a.id);
@@ -316,8 +401,7 @@
     const v = { id: 'v' + Math.random().toString(36).slice(2), name, host, x: -28, z: (Math.random() - .5) * .8, yaw: Math.PI / 2, state: 'in', timer: 6 };
     const p = { x: host.x + Math.cos(host.yaw) * .95, z: host.z - Math.sin(host.yaw) * .95 };
     const r = roomAt(host.x, host.z);
-    v.path = route(null, r ? r.k : null, p).filter((q, i) => i > 0 || true);
-    v.path.unshift({ x: -20, z: 0 });
+    v.path = nav(v.x, v.z, p);
     visitors.push(v);
     if (scene) mkVisitorMesh(v);
   }
@@ -451,9 +535,9 @@
         ball(.03, 0x34d399, .55, 1.12, .22, g, { emissive: 0x10b981 }); break; }
       case 'post': { const g = grp(it.x, it.z, it.yaw); box(3.2, 1.0, .6, 0x1f3a6b, 0, 0, 0, g); box(3.24, .05, .64, 0xf2c230, 0, 1.0, 0, g); box(3.2, .12, .02, 0xf2c230, 0, .7, .305, g);
         box(.5, .32, .02, 0xf2c230, -1.1, .3, .31, g, { emissive: 0x8a6d10, emissiveIntensity: .3 });
-        const cab = grp(0, 0, 0, g); cab.position.set(0, 0, -1.1); box(3.4, 1.35, .36, C.shelf, 0, 0, 0, cab);
+        const cab = grp(0, 0, 0, g); cab.position.set(0, 0, -1.5); box(3.4, 1.35, .36, C.shelf, 0, 0, 0, cab);
         for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { box(.32, .26, .02, 0x3a2716, -1.48 + c * .37, .12 + r * .31, .17, cab); if ((r * 9 + c) % 3) box(.22, .14, .02, (r + c) % 4 ? 0xf5f0e6 : 0xf2c230, -1.48 + c * .37, .18 + r * .31, .19, cab); }
-        cyl(.22, .26, .55, 0x8a6a3a, 1.85, 0, -.55, g, 10); break; }
+        cyl(.22, .26, .55, 0x8a6a3a, -2.1, 0, .1, g, 10); break; }
       case 'board': { const g = grp(it.x, it.z, it.yaw); for (const sx of [-.95, .95]) box(.07, 2.15, .07, C.metal, sx, 0, 0, g); box(2.12, 1.2, .06, 0x111111, 0, .9, 0, g);
         const sc = new T.Mesh(new T.PlaneGeometry(2.0, 1.0), new T.MeshBasicMaterial({ map: tvTex('records') })); sc.position.set(0, 1.5, .035); g.add(sc); break; }
       case 'tv': { const g = grp(it.x, it.z, it.yaw); box(it.w + .1, it.w * .5 + .1, .08, 0x111111, 0, 1.1, 0, g); const sc = new T.Mesh(new T.PlaneGeometry(it.w, it.w * .5), new T.MeshBasicMaterial({ map: tvTex(it.k) })); sc.position.set(0, 1.15 + it.w * .25, .045); g.add(sc); break; }
@@ -461,6 +545,7 @@
   }
   function wall(x0, z0, x1, z1, h, kind) {
     const hz = z0 === z1, len = hz ? x1 - x0 : z1 - z0; if (len <= .01) return;
+    WALLS.push({ x0, z0, x1, z1 });
     const w = hz ? len : .14, d = hz ? .14 : len, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     if (kind === 'glass') {
       const m = box(w, h, d, new T.MeshStandardMaterial({ color: C.glass, transparent: true, opacity: .13, roughness: .05, metalness: .4, depthWrite: false }), cx, 0, cz); m.castShadow = false;
@@ -487,6 +572,7 @@
     }
     wall(20, -1, 20, 1, LOW, 'low');
     F.forEach(drawItem);
+    buildNav();
     const hemi = new T.HemisphereLight(0x9fbfff, 0x1a1208, .55); scene.add(hemi); SKY.hemi = hemi;
     const d = new T.DirectionalLight(0xffe0b8, 1.05); SKY.sun = d; d.position.set(-18, 30, 14); d.castShadow = true; d.shadow.mapSize.set(2048, 2048);
     Object.assign(d.shadow.camera, { left: -30, right: 30, top: 24, bottom: -24, near: 1, far: 90 }); d.shadow.bias = -.0005; d.shadow.normalBias = .02; scene.add(d);
@@ -728,7 +814,7 @@
     npcs.push(n); return n;
   }
   function dropNpc(n) { root.remove(n.m.g); n.lb.el.remove(); n.lb.dead = true; npcs.splice(npcs.indexOf(n), 1); }
-  function goTo(n, p) { const a = roomAt(n.x, n.z), b = roomAt(p.x, p.z); n.path = route(a ? a.k : null, b ? b.k : null, p); }
+  function goTo(n, p) { n.path = nav(n.x, n.z, p); }
   function holding(n, what) {
     n.m.carry.clear();
     if (what === 'box') { box(.4, .3, .32, 0xb98b52, 0, -.15, 0, n.m.carry); box(.41, .015, .08, 0xe8d9b0, 0, .15, 0, n.m.carry); }
@@ -1048,10 +1134,31 @@
     const m = Math.min(d, sp * dt); o.x += dx / d * m; o.z += dz / d * m;
     let dy = Math.atan2(dx, dz) - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw += dy * Math.min(1, dt * 10);
   }
+  // évitement entre personnes : celui qui marche s'écarte (sans jamais entrer dans un meuble)
+  function avoid(dt) {
+    const all = [...ents.values(), ...visitors, ...npcs].filter((o) => o.m && o.m.g.parent);
+    for (const o of all) {
+      if (!o.path || !o.path.length) continue;
+      let px = 0, pz = 0;
+      for (const q of all) {
+        if (q === o) continue; const dx = o.x - q.x, dz = o.z - q.z, d = Math.hypot(dx, dz);
+        if (d > .55 || d < 1e-4) continue;
+        // à moins d'1 m du but, on laisse passer (sinon on n'arrive jamais à côté d'un collègue)
+        const end = o.path[o.path.length - 1]; if (Math.hypot(end.x - o.x, end.z - o.z) < 1) continue;
+        const k = (.55 - d) / .55, nx = dx / d, nz = dz / d, p = o.path[0], fx = p.x - o.x, fz = p.z - o.z, fl = Math.hypot(fx, fz) || 1;
+        const side = (fx * nz - fz * nx) >= 0 ? 1 : -1; // on s'écarte sur le côté plutôt que de reculer
+        px += (nx * .5 + (-fz / fl) * side * .8) * k; pz += (nz * .5 + (fx / fl) * side * .8) * k;
+      }
+      if (!px && !pz) continue;
+      const mx = o.x + px * dt * 1.6, mz = o.z + pz * dt * 1.6;
+      if (navFree(mx, mz)) { o.x = mx; o.z = mz; }
+    }
+  }
   const v3 = new T.Vector3(); let last = performance.now(), T0 = 0, hacc = 0, tacc = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (t - last) / 1000); last = t; T0 += dt;
+    avoid(dt);
     for (const e of [...ents.values()]) {
       if (e.path.length) step(e, dt, 2.6);
       else if (e.tk === 'brief' && !e.briefArrived) { e.briefArrived = true; e.briefUntil = Date.now() + 3500; }
@@ -1071,7 +1178,7 @@
       const v = visitors[i];
       if (v.path.length) step(v, dt, 3);
       else if (v.state === 'in') { v.state = 'visit'; if (v.host) v.yaw = Math.atan2(v.host.x - v.x, v.host.z - v.z); }
-      else if (v.state === 'visit') { v.timer -= dt; if (v.timer <= 0 || !ents.has(v.host.id)) { const r = roomAt(v.x, v.z); v.path = route(r ? r.k : null, null, { x: -20, z: 0 }); v.path.push({ x: -29, z: 0 }); v.state = 'out'; } }
+      else if (v.state === 'visit') { v.timer -= dt; if (v.timer <= 0 || !ents.has(v.host.id)) { v.path = nav(v.x, v.z, { x: -29, z: 0 }); v.state = 'out'; } }
       else if (v.state === 'out') { if (v.m) root.remove(v.m.g); if (v.lb) { v.lb.el.remove(); v.lb.dead = true; } visitors.splice(i, 1); continue; }
       if (v.m) { v.m.g.position.set(v.x, 0, v.z); v.m.g.rotation.y = v.yaw; pose(v.m, v.path.length ? 'walk' : 'stand', T0); }
     }
@@ -1102,7 +1209,7 @@
     L = L.filter((o) => !o.dead);
   }
   // aide au débogage visuel : ?debug expose la caméra et les événements festifs
-  if (/[?&]debug\b/.test(location.search)) window.officeDebug = { cam, ctl, ents, npcs, party: (id) => party(ents.get(id) || [...ents.values()][0]), alarm: () => fireAlarm([...ents.values()][0], 'rm -rf dist'), select: (id) => { sel = id; hud(true); }, tlOpen };
+  if (/[?&]debug\b/.test(location.search)) window.officeDebug = { cam, ctl, ents, npcs, visitors, navFree, party: (id) => party(ents.get(id) || [...ents.values()][0]), alarm: () => fireAlarm([...ents.values()][0], 'rm -rf dist'), select: (id) => { sel = id; hud(true); }, tlOpen };
   $('#load').remove();
   hud(true);
   connect();
