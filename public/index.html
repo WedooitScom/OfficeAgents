@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bureau des agents</title>
+<meta name="claude:search" content="Bureau 3D en temps réel où chaque session Claude Code devient un agent qui travaille dans un service (dev, marketing, RH), avec ses sous-agents, les salles de réunion, la cantine, et le bureau du directeur où les agents viennent attendre ta réponse. Les appels MCP, skills et web arrivent comme des visiteurs externes. Indicateurs en direct : sessions, jetons, coût, limites d'usage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="office.css">
+</head>
+<body>
+<div id="load">Chargement du bureau 3D…</div>
+<canvas id="c" tabindex="0" aria-label="Vue 3D du bureau des agents"></canvas>
+<div id="labels"></div>
+<header>
+  <div class="brand"><div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></div><span>Bureau des agents<small id="sub">Sessions Claude Code en direct</small></span></div>
+  <div class="spacer"></div>
+  <button id="demo" class="btn" type="button">Mode démo</button>
+  <div class="live"><span class="dot" id="conn"></span><small id="connt">Connexion…</small><b id="clk">--:--:--</b></div>
+</header>
+<section id="K" class="panel" aria-label="Indicateurs"></section>
+<aside id="R" class="panel">
+  <div id="dsel"></div>
+  <div id="live"></div>
+  <div id="ext"></div>
+</aside>
+<footer id="B" class="panel"></footer>
+<div id="hint">Glisser pour tourner · molette pour zoomer · survoler un agent pour son nom, cliquer pour sa fiche</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="js/office.js"></script>
+</body>
+</html>
