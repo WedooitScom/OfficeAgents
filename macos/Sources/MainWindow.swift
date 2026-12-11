@@ -54,7 +54,7 @@ final class MainWindowController: NSWindowController, WKNavigationDelegate, NSWi
         window.title = "Bureau des agents"
         window.minSize = NSSize(width: 700, height: 480)
         window.isReleasedWhenClosed = false
-        window.backgroundColor = NSColor(red: 0.13, green: 0.10, blue: 0.07, alpha: 1)
+        window.backgroundColor = NSColor(red: 0.043, green: 0.067, blue: 0.11, alpha: 1)
         window.collectionBehavior = [.fullScreenPrimary]
         window.contentView = webView
         window.center()
@@ -169,18 +169,29 @@ final class MainWindowController: NSWindowController, WKNavigationDelegate, NSWi
         let lang = (L10n.langs.first { $0.code == L10n.lang }?.fantasy ?? false) ? "fr" : L10n.lang
         let html = """
         <!doctype html><html lang="\(lang)"><meta charset="utf-8"><style>
-        html,body{margin:0;height:100%;background:#211a12;color:#3b2a17;font:16px/1.5 Georgia,serif}
-        .wrap{height:100%;display:flex;align-items:center;justify-content:center}
-        .card{background:#ebd7a7;border:4px solid #7a5328;box-shadow:0 0 0 4px #211a12,0 0 0 8px #a67c45;
-          padding:28px 36px;max-width:520px;text-align:center;image-rendering:pixelated}
-        h1{margin:0 0 8px;font-size:24px;letter-spacing:.5px}
-        p{margin:6px 0}
-        .fire{font-size:30px;animation:f 1s steps(2) infinite}
-        @keyframes f{50%{opacity:.4}}
-        </style><body><div class="wrap"><div class="card">
-        <div class="fire">🔥</div><h1>\(escape(L10n.t("waiting.title")))</h1>\(gloss("waiting.title"))
-        <p>\(escape(detail))</p><p style="opacity:.7;font-size:13px">\(escape(L10n.t("waiting.retry")))</p>\(gloss("waiting.retry"))
-        </div></div></body></html>
+        html,body{margin:0;height:100%;background:#0b111c;color:#e8eef8;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+        body{background:radial-gradient(ellipse at 50% 38%,#16243a 0%,#0b111c 62%)}
+        .wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
+        .bld{position:relative;width:132px;height:112px}
+        .roof{position:absolute;left:6px;right:6px;top:0;height:10px;border-radius:3px;background:#5eead4;box-shadow:0 0 24px rgba(94,234,212,.45)}
+        .body{position:absolute;left:14px;right:14px;top:10px;bottom:0;border-radius:4px;background:#16202f;border:1px solid rgba(140,190,255,.18);
+          display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:12px 11px}
+        .body i{border-radius:2px;background:#1b3156;animation:w 2.4s infinite}
+        .body i:nth-child(3n){animation-delay:.6s}.body i:nth-child(4n+1){animation-delay:1.2s}.body i:nth-child(5n+2){animation-delay:1.8s}
+        @keyframes w{0%,100%{background:#1b3156}45%,60%{background:#ffd28a;box-shadow:0 0 10px rgba(255,210,138,.55)}}
+        h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.2px}
+        p{margin:0;color:#9aabc2}
+        .bar{width:220px;height:4px;border-radius:4px;background:rgba(127,127,127,.25);overflow:hidden}
+        .bar b{display:block;width:40%;height:100%;border-radius:4px;background:#5eead4;animation:b 1.3s ease-in-out infinite}
+        @keyframes b{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+        small{color:#6b7c94;font-size:12px}
+        @media(prefers-reduced-motion:reduce){.body i,.bar b{animation:none}}
+        </style><body><div class="wrap">
+        <div class="bld" aria-hidden="true"><div class="roof"></div><div class="body"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div><h1>\(escape(L10n.t("waiting.title")))</h1>\(gloss("waiting.title"))</div>
+        <div class="bar" aria-hidden="true"><b></b></div>
+        <p>\(escape(detail))</p><small>\(escape(L10n.t("waiting.retry")))</small>\(gloss("waiting.retry"))
+        </div></body></html>
         """
         guard html != lastWaitingHTML else { return }
         lastWaitingHTML = html

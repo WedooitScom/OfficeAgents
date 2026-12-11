@@ -35,11 +35,11 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    /// Updates the title ("🔥2  5h 21% · 7d 20%") — the menu itself is rebuilt each time it opens.
+    /// Updates the title ("🔔2  5h 21% · 7d 20%") — the menu itself is rebuilt each time it opens.
     func refresh() {
         let n = monitor.waiting.count
         var parts: [String] = []
-        if n > 0 { parts.append("🔥\(n)") }
+        if n > 0 { parts.append("🔔\(n)") }
         if let u = monitor.usage, u.hasLimits {
             var lim: [String] = []
             if let f = u.five { lim.append("5h \(f.expired ? 0 : Int(f.pct.rounded()))%") }
@@ -82,7 +82,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 menu.addItem(disabled(L10n.tm("menu.waitingHeader")))
                 for a in w.prefix(12) {
                     let question = (a.waitingMessage ?? "").replacingOccurrences(of: "\n", with: " ")
-                    let title = "🔥 \(a.project.isEmpty ? L10n.t("menu.company") : a.project) — \(clip(question, 70))"
+                    let title = "🔔 \(a.project.isEmpty ? L10n.t("menu.company") : a.project) — \(clip(question, 70))"
                     let mi = NSMenuItem(title: title, action: a.demo ? #selector(openMap) : #selector(focusSession(_:)), keyEquivalent: "")
                     mi.target = self
                     mi.representedObject = a.id
@@ -131,16 +131,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(login)
         menu.addItem(action(L10n.tm("menu.testNotif"), #selector(testNotifications)))
         menu.addItem(focusSettingsItem())
-        menu.addItem(languageItem())
-        menu.addItem(.separator())
-        let musicName = customMusicName()
-        let choose = action(L10n.tm("menu.chooseMusic"), #selector(chooseMusic))
-        choose.state = musicName != nil ? .on : .off
-        if let n = musicName { choose.toolTip = L10n.t("menu.yourMusic", ["name": n]) }
-        menu.addItem(choose)
-        let reset = action(L10n.tm("menu.resetMusic"), #selector(resetMusic))
-        reset.isEnabled = musicName != nil
-        menu.addItem(reset)
+        // Pas de sous-menu Langue ni de musique : la page du bureau est en français et sans musique.
         menu.addItem(.separator())
         menu.addItem(action(L10n.tm("menu.installHooks"), #selector(installHooks)))
         menu.addItem(action(L10n.tm("menu.uninstallHooks"), #selector(uninstallHooks)))
@@ -158,7 +149,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             .sorted { $0.project.localizedCaseInsensitiveCompare($1.project) == .orderedAscending }
         for s in list.prefix(30) {
             let icon = s.origin?.icon ?? "•"
-            let fire = s.isWaiting ? " 🔥" : ""
+            let fire = s.isWaiting ? " 🔔" : ""
             let mi = NSMenuItem(title: "\(icon) \(s.project.isEmpty ? L10n.t("menu.company") : s.project)\(fire)", action: #selector(focusSession(_:)), keyEquivalent: "")
             mi.target = self
             mi.representedObject = s.id
