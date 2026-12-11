@@ -246,22 +246,23 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func chooseMusic() { onChooseMusic?() }
     @objc private func resetMusic() { onResetMusic?() }
 
-    /// 16x13 pixel template icon: the ring above the fire mountain.
+    /// 16x14 pixel template icon: an office building with lit windows.
     static func icon() -> NSImage {
         let rows = [
-            "....########....",
-            "..###......###..",
-            "..###......###..",
-            "....########....",
-            "................",
-            "......#..#......",
-            ".....##..##.....",
-            ".....######.....",
-            "....########....",
-            "...##########...",
-            "..############..",
-            ".##############.",
             "################",
+            "################",
+            ".##############.",
+            ".##..##..##..##.",
+            ".##..##..##..##.",
+            ".##############.",
+            ".##..##..##..##.",
+            ".##..##..##..##.",
+            ".##############.",
+            ".##..##..##..##.",
+            ".##############.",
+            ".######..######.",
+            ".######..######.",
+            ".######..######.",
         ]
         let size = NSSize(width: 16, height: rows.count)
         let img = NSImage(size: size, flipped: true) { _ in
