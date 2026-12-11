@@ -16,19 +16,36 @@
 <header>
   <div class="brand"><div class="logo" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/></svg></div><span>Bureau des agents<small id="sub">Sessions Claude Code en direct</small></span></div>
   <div class="spacer"></div>
+  <button id="tlb" class="btn" type="button" title="Rejouer la journée en accéléré">Rejouer la journée</button>
   <button id="demo" class="btn" type="button">Mode démo</button>
-  <div class="live"><span class="dot" id="conn"></span><small id="connt">Connexion…</small><b id="clk">--:--:--</b></div>
+  <button id="setb" class="btn icon" type="button" aria-label="Réglages" aria-expanded="false" aria-controls="set"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="live"><span class="dot" id="conn"></span><small id="connt">Connexion…</small><span id="skyi" aria-hidden="true"></span><b id="clk">--:--:--</b></div>
 </header>
 <section id="K" class="panel" aria-label="Indicateurs"></section>
 <aside id="R" class="panel">
   <div id="dsel"></div>
   <div id="live"></div>
   <div id="ext"></div>
+  <div id="rec"></div>
 </aside>
+<div id="set" class="card" hidden>
+  <h3>Réglages</h3>
+  <label class="opt"><input type="checkbox" id="snd"> Sons (sonnette, cloche, alarme)</label>
+  <label class="opt">Ciel <select id="sky"><option value="auto">Suit l'heure locale</option><option value="day">Toujours le jour</option><option value="night">Toujours la nuit</option></select></label>
+  <label class="opt">Budget café par jour <span><input id="bud" type="number" min="1" step="1" inputmode="decimal"> $</span></label>
+</div>
+<div id="tl" class="card" hidden>
+  <button id="tlp" class="btn icon" type="button" aria-label="Pause">❚❚</button>
+  <input id="tlr" type="range" min="0" max="1" value="0" aria-label="Moment de la journée">
+  <b id="tlt">--:--</b>
+  <div class="sp" role="group" aria-label="Vitesse"><button type="button" data-sp="1">×1</button><button type="button" data-sp="4">×4</button><button type="button" data-sp="16">×16</button></div>
+  <button id="tlx" class="btn" type="button">Revenir au direct</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 <footer id="B" class="panel"></footer>
-<div id="hint">Glisser pour tourner · molette pour zoomer · survoler un agent pour son nom, cliquer pour sa fiche</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<div id="hint">Glisser pour tourner · molette pour zoomer · survoler un agent pour son nom, cliquer pour sa fiche · Échap ferme les panneaux</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
 <script src="js/office.js"></script>
 </body>
 </html>

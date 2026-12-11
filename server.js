@@ -24,7 +24,7 @@ const { Demo } = require('./lib/demo');
 const { TranscriptReader } = require('./lib/transcripts');
 const { UserMusic, tokenOk } = require('./lib/usermusic');
 
-const PORT = Number(process.env.PORT) || 4778;
+const PORT = Number(process.env.PORT || process.env.OFFICE_AGENTS_PORT) || 4778;
 const HOST = '127.0.0.1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // LOTR_DATA_DIR lets the macOS app keep data out of its bundle (~/Library/Application Support/...).
